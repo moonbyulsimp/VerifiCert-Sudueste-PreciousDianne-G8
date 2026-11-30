@@ -5,9 +5,9 @@
   <p class="subtitle">Welcome, {{ user.get_full_name|default:user.username }}!</p>
 
   <div class="grid">
-    <a href="#" class="tile">My Assigned Events</a>
-    <a href="#" class="tile">Attendance</a>
-    <a href="#" class="tile">Eligibility Lists</a>
+    <a href="{% url 'event_list' %}" class="tile">My Assigned Events</a>
+    <a href="{% url 'event_list' %}" class="tile">Attendance</a>
+    <a href="{% url 'event_list' %}" class="tile">Eligibility Lists</a>
   </div>
 </div>
 {% endblock %}
