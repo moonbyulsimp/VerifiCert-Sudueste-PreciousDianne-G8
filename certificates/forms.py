@@ -1,6 +1,6 @@
 from django import forms
 from accounts.models import CustomUser
-from .models import Event, Participant, Registration
+from .models import Certificate, Event, Participant, Registration
 
 
 class EventForm(forms.ModelForm):
@@ -40,3 +40,9 @@ class RegistrationForm(forms.ModelForm):
     def __init__(self, *args, event=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['participant'].queryset = Participant.objects.exclude(registrations__event=event)
+
+
+class CertificateForm(forms.ModelForm):
+    class Meta:
+        model = Certificate
+        fields = ['claim_status', 'remarks']

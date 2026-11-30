@@ -7,11 +7,12 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
+from django.db import IntegrityError, transaction
 
 from accounts.decorators import role_required
 from accounts.models import CustomUser
-from .forms import EventForm, ParticipantForm, RegistrationForm
-from .models import Event, Participant, Registration
+from .forms import EventForm, ParticipantForm, RegistrationForm, CertificateForm
+from .models import Event, Participant, Registration, Certificate
 
 ADMIN = CustomUser.Role.ADMIN
 COORDINATOR = CustomUser.Role.COORDINATOR
@@ -201,3 +202,100 @@ def toggle_attendance(request, pk):
         reg.save(update_fields=['attended'])
         messages.success(request, f"Attendance updated for {reg.participant}.")
     return redirect('event_detail', pk=reg.event_id)
+
+
+# ---------- certificates (core feature) ----------
+@role_required(ADMIN)
+def certificate_issue(request):
+    """Pick an event, then see who is eligible (attended and no certificate yet)."""
+    event, eligible = None, []
+    event_id = request.GET.get('event')
+    if event_id:
+        event = get_object_or_404(Event, pk=event_id)
+        eligible = event.registrations.filter(
+            attended=True, certificate__isnull=True).select_related('participant')
+    return render(request, 'certificates/certificate_issue.html', {
+        'events': Event.objects.all(), 'event': event, 'eligible': eligible})
+
+
+@role_required(ADMIN)
+@require_POST
+def issue_certificate(request, reg_id):
+    reg = get_object_or_404(Registration.objects.select_related('event', 'participant'), pk=reg_id)
+    back = f"{reverse('certificate_issue')}?event={reg.event_id}"
+
+    if not reg.attended:                                          # business rule
+        messages.error(request, f"{reg.participant} is not eligible (no attendance recorded).")
+    elif Certificate.objects.filter(registration=reg).exists():   # application-level block
+        messages.error(request, f"Duplicate blocked: {reg.participant} already has a certificate.")
+    else:
+        try:
+            with transaction.atomic():
+                cert = Certificate.objects.create(registration=reg, issued_by=request.user)
+            messages.success(request, f"Certificate {cert.certificate_number} issued to {reg.participant}.")
+            return redirect('certificate_detail', pk=cert.pk)
+        except IntegrityError:                                    # database-level block
+            messages.error(request, f"Duplicate blocked by the database for {reg.participant}.")
+    return redirect(back)
+
+
+class CertificateListView(RoleMixin, ListView):
+    allowed_roles = (ADMIN, ADVISER)
+    template_name = 'certificates/certificate_list.html'
+    context_object_name = 'certificates'
+
+    def get_queryset(self):
+        qs = Certificate.objects.select_related(
+            'registration__participant', 'registration__event', 'issued_by')
+        q = self.request.GET.get('q', '').strip()
+        event = self.request.GET.get('event')
+        status = self.request.GET.get('status')
+        if q:
+            qs = qs.filter(
+                Q(certificate_number__icontains=q) |
+                Q(registration__participant__first_name__icontains=q) |
+                Q(registration__participant__last_name__icontains=q))
+        if event:
+            qs = qs.filter(registration__event_id=event)
+        if status:
+            qs = qs.filter(claim_status=status)
+        return qs
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx['events'] = Event.objects.all()
+        ctx['statuses'] = Certificate.ClaimStatus.choices
+        return ctx
+
+
+class CertificateDetailView(RoleMixin, DetailView):
+    allowed_roles = (ADMIN, ADVISER)
+    model = Certificate
+    template_name = 'certificates/certificate_detail.html'
+    context_object_name = 'cert'
+
+
+class CertificateUpdateView(AdminOnlyMixin, SuccessMessageMixin, UpdateView):
+    model = Certificate
+    form_class = CertificateForm
+    template_name = 'form.html'
+    success_message = 'Certificate updated.'
+    extra_context = {'title': 'Update Claim Status', 'back_url': reverse_lazy('certificate_list')}
+
+    def get_success_url(self):
+        return reverse('certificate_detail', args=[self.object.pk])
+
+
+class CertificateDeleteView(AdminOnlyMixin, DeleteView):
+    model = Certificate
+    template_name = 'confirm_delete.html'
+    success_url = reverse_lazy('certificate_list')
+    extra_context = {'back_url': reverse_lazy('certificate_list')}
+
+    def form_valid(self, form):
+        if self.object.claim_status == Certificate.ClaimStatus.CLAIMED:
+            messages.error(self.request, 'A claimed certificate cannot be voided.')
+            return redirect('certificate_detail', pk=self.object.pk)
+        response = super().form_valid(form)
+        messages.success(self.request, 'Certificate voided.')
+        return response

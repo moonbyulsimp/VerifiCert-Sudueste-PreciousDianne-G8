@@ -15,4 +15,11 @@ urlpatterns = [
     path('participants/add/', views.ParticipantCreateView.as_view(), name='participant_create'),
     path('participants/<int:pk>/edit/', views.ParticipantUpdateView.as_view(), name='participant_update'),
     path('participants/<int:pk>/delete/', views.ParticipantDeleteView.as_view(), name='participant_delete'),
+
+    path('certificates/', views.CertificateListView.as_view(), name='certificate_list'),
+    path('certificates/issue/', views.certificate_issue, name='certificate_issue'),
+    path('certificates/issue/<int:reg_id>/', views.issue_certificate, name='issue_certificate'),
+    path('certificates/<int:pk>/', views.CertificateDetailView.as_view(), name='certificate_detail'),
+    path('certificates/<int:pk>/edit/', views.CertificateUpdateView.as_view(), name='certificate_update'),
+    path('certificates/<int:pk>/delete/', views.CertificateDeleteView.as_view(), name='certificate_delete'),
 ]
