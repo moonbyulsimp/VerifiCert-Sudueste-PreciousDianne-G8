@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card narrow">
+  <h2>Certificate {{ cert.certificate_number }}</h2>
+  <table class="details">
+    <tr><th>Participant</th><td>{{ cert.registration.participant.full_name }}</td></tr>
+    <tr><th>Event</th><td>{{ cert.registration.event.name }}</td></tr>
+    <tr><th>Issued by</th><td>{{ cert.issued_by.get_full_name|default:cert.issued_by.username }}</td></tr>
+    <tr><th>Issued at</th><td>{{ cert.issued_at }}</td></tr>
+    <tr><th>Claim status</th><td>{{ cert.get_claim_status_display }}</td></tr>
+    <tr><th>Claimed at</th><td>{{ cert.claimed_at|default:"-" }}</td></tr>
+    <tr><th>Remarks</th><td>{{ cert.remarks|default:"-" }}</td></tr>
+  </table>
+  <a href="{% url 'certificate_list' %}" class="btn secondary">Back</a>
+  {% if user.role == 'ADMIN' %}
+    <a href="{% url 'certificate_update' cert.pk %}" class="btn">Update status</a>
+    <a href="{% url 'certificate_delete' cert.pk %}" class="btn danger">Void</a>
+  {% endif %}
+</div>
+{% endblock %}
