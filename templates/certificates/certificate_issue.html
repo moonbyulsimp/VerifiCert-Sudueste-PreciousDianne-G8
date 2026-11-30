@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card">
+  <h2>Issue Certificates</h2>
+  <p class="subtitle">Only participants who attended the event are eligible.</p>
+  <form method="get" class="searchbar">
+    <select name="event" required>
+      <option value="">Select an event</option>
+      {% for e in events %}
+        <option value="{{ e.pk }}" {% if event and event.pk == e.pk %}selected{% endif %}>{{ e }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn" type="submit">Show eligible</button>
+  </form>
+
+  {% if event %}
+  <h3>Eligible for: {{ event.name }}</h3>
+  <div class="table-wrap">
+  <table class="list">
+    <thead><tr><th>Participant</th><th>Type</th><th>Action</th></tr></thead>
+    <tbody>
+    {% for r in eligible %}
+      <tr>
+        <td>{{ r.participant.full_name }}</td>
+        <td>{{ r.participant.get_participant_type_display }}</td>
+        <td>
+          <form method="post" action="{% url 'issue_certificate' r.pk %}" class="inline">
+            {% csrf_token %}<button class="btn small" type="submit">Issue Certificate</button>
+          </form>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="3">No eligible participants without a certificate.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
