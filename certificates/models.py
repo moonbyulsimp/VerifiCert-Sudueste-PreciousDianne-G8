@@ -1,3 +1,4 @@
+from django.utils import timezone
 from django.conf import settings
 from django.db import models
 
@@ -60,3 +61,35 @@ class Registration(models.Model):
 
     def __str__(self):
         return f"{self.participant} - {self.event.name}"
+
+
+class Certificate(models.Model):
+    class ClaimStatus(models.TextChoices):
+        UNCLAIMED = 'UNCLAIMED', 'Unclaimed'
+        CLAIMED = 'CLAIMED', 'Claimed'
+
+    # OneToOne = the database blocks a second certificate for the same registration
+    registration = models.OneToOneField(Registration, on_delete=models.PROTECT, related_name='certificate')
+    certificate_number = models.CharField(max_length=30, unique=True, editable=False)
+    issued_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='issued_certificates')
+    issued_at = models.DateTimeField(auto_now_add=True)
+    claim_status = models.CharField(max_length=10, choices=ClaimStatus.choices, default=ClaimStatus.UNCLAIMED)
+    claimed_at = models.DateTimeField(null=True, blank=True)
+    remarks = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ['-issued_at']
+
+    def save(self, *args, **kwargs):
+        if self.claim_status == self.ClaimStatus.CLAIMED and not self.claimed_at:
+            self.claimed_at = timezone.now()
+        elif self.claim_status == self.ClaimStatus.UNCLAIMED:
+            self.claimed_at = None
+        if not self.certificate_number:
+            r = self.registration
+            self.certificate_number = f"VC-{r.event.event_date.year}-{r.event_id:03d}-{r.pk:05d}"
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.certificate_number
