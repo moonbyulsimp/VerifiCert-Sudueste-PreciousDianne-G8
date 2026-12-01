@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card">
+  <div class="toolbar">
+    <h2>{{ event.name }}</h2>
+    <a href="{% url 'event_list' %}" class="btn secondary">Back</a>
+  </div>
+  <p class="subtitle">{{ event.event_date }} · {{ event.venue }} · Coordinator: {{ event.coordinator|default:"Unassigned" }}</p>
+  <p>{{ event.description }}</p>
+
+  <div class="toolbar">
+    <h3>Participants</h3>
+    {% if user.role == 'ADMIN' %}<a href="{% url 'register_participant' event.pk %}" class="btn small">+ Register Participant</a>{% endif %}
+  </div>
+  <div class="table-wrap">
+  <table class="list">
+    <thead><tr><th>Name</th><th>Type</th><th>Attendance</th><th>Certificate</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for r in registrations %}
+      <tr>
+        <td>{{ r.participant.full_name }}</td>
+        <td>{{ r.participant.get_participant_type_display }}</td>
+        <td>{% if r.attended %}<span class="badge green">Attended (eligible)</span>{% else %}<span class="badge gray">Not yet</span>{% endif %}</td>
+        <td>
+          {% if r.certificate %}
+            {% if user.role != 'COORDINATOR' %}<a href="{% url 'certificate_detail' r.certificate.pk %}">{{ r.certificate.certificate_number }}</a>{% else %}{{ r.certificate.certificate_number }}{% endif %}
+          {% else %}-{% endif %}
+        </td>
+        <td>
+          {% if user.role == 'ADMIN' or user.role == 'COORDINATOR' %}
+          <form method="post" action="{% url 'toggle_attendance' r.pk %}" class="inline">
+            {% csrf_token %}<button class="btn small secondary" type="submit">{% if r.attended %}Mark absent{% else %}Mark attended{% endif %}</button>
+          </form>
+          {% endif %}
+          {% if user.role == 'ADMIN' %}
+          <form method="post" action="{% url 'remove_registration' r.pk %}" class="inline">
+            {% csrf_token %}<button class="btn small danger" type="submit">Remove</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5">No participants registered yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}
