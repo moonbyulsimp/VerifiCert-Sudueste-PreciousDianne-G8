@@ -13,6 +13,7 @@ from accounts.decorators import role_required
 from accounts.models import CustomUser
 from .forms import EventForm, ParticipantForm, RegistrationForm, CertificateForm
 from .models import Event, Participant, Registration, Certificate
+from django.utils import timezone
 
 ADMIN = CustomUser.Role.ADMIN
 COORDINATOR = CustomUser.Role.COORDINATOR
@@ -20,6 +21,13 @@ ADVISER = CustomUser.Role.ADVISER
 
 
 # ---------- helpers ----------
+def parse_int(value):
+    """Turn a URL value into an int, or None if it is not a number (prevents crashes)."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
 class RoleMixin(LoginRequiredMixin, UserPassesTestMixin):
     allowed_roles = ()
 
@@ -78,7 +86,7 @@ class EventDetailView(AllRolesMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx['registrations'] = self.object.registrations.select_related('participant')
+        ctx['registrations'] = self.object.registrations.select_related('participant', 'certificate')
         return ctx
 
 
@@ -166,7 +174,12 @@ def register_participant(request, event_id):
             reg = form.save(commit=False)
             reg.event = event
             reg.registered_by = request.user
-            reg.save()
+            try:
+                with transaction.atomic():
+                    reg.save()
+            except IntegrityError:
+                messages.error(request, 'This participant is already registered for this event.')
+                return redirect('event_detail', pk=event.pk)
             messages.success(request, f"{reg.participant} registered to {event.name}.")
             return redirect('event_detail', pk=event.pk)
         messages.error(request, 'Please fix the errors below.')
@@ -195,6 +208,9 @@ def toggle_attendance(request, pk):
     reg = get_object_or_404(Registration.objects.select_related('event'), pk=pk)
     if request.user.role == COORDINATOR and reg.event.coordinator_id != request.user.id:
         raise PermissionDenied
+    if reg.event.event_date > timezone.localdate():
+        messages.error(request, 'Attendance cannot be recorded before the event date.')
+        return redirect('event_detail', pk=reg.event_id)
     if getattr(reg, 'certificate', None):
         messages.error(request, 'Attendance is locked because a certificate was already issued.')
     else:
@@ -209,8 +225,8 @@ def toggle_attendance(request, pk):
 def certificate_issue(request):
     """Pick an event, then see who is eligible (attended and no certificate yet)."""
     event, eligible = None, []
-    event_id = request.GET.get('event')
-    if event_id:
+    event_id = parse_int(request.GET.get('event'))      # 'abc' no longer crashes
+    if event_id is not None:
         event = get_object_or_404(Event, pk=event_id)
         eligible = event.registrations.filter(
             attended=True, certificate__isnull=True).select_related('participant')
@@ -221,23 +237,31 @@ def certificate_issue(request):
 @role_required(ADMIN)
 @require_POST
 def issue_certificate(request, reg_id):
-    reg = get_object_or_404(Registration.objects.select_related('event', 'participant'), pk=reg_id)
-    back = f"{reverse('certificate_issue')}?event={reg.event_id}"
+    try:
+        with transaction.atomic():
+            # lock the row so two simultaneous clicks cannot both issue
+            reg = get_object_or_404(
+                Registration.objects.select_for_update(of=('self',)).select_related('event', 'participant'),
+                pk=reg_id)
+            back = f"{reverse('certificate_issue')}?event={reg.event_id}"
 
-    if not reg.attended:                                          # business rule
-        messages.error(request, f"{reg.participant} is not eligible (no attendance recorded).")
-    elif Certificate.objects.filter(registration=reg).exists():   # application-level block
-        messages.error(request, f"Duplicate blocked: {reg.participant} already has a certificate.")
-    else:
-        try:
-            with transaction.atomic():
-                cert = Certificate.objects.create(registration=reg, issued_by=request.user)
-            messages.success(request, f"Certificate {cert.certificate_number} issued to {reg.participant}.")
-            return redirect('certificate_detail', pk=cert.pk)
-        except IntegrityError:                                    # database-level block
-            messages.error(request, f"Duplicate blocked by the database for {reg.participant}.")
-    return redirect(back)
+            if not reg.attended:
+                messages.error(request, f"{reg.participant} is not eligible (no attendance recorded).")
+                return redirect(back)
+            if reg.event.event_date > timezone.localdate():
+                messages.error(request, 'Certificates cannot be issued before the event date.')
+                return redirect(back)
+            if Certificate.objects.filter(registration=reg).exists():
+                messages.error(request, f"Duplicate blocked: {reg.participant} already has a certificate.")
+                return redirect(back)
 
+            cert = Certificate.objects.create(registration=reg, issued_by=request.user)
+    except IntegrityError:
+        messages.error(request, 'Duplicate blocked by the database.')
+        return redirect('certificate_issue')
+
+    messages.success(request, f"Certificate {cert.certificate_number} issued to {reg.participant}.")
+    return redirect('certificate_detail', pk=cert.pk)
 
 class CertificateListView(RoleMixin, ListView):
     allowed_roles = (ADMIN, ADVISER)
@@ -248,16 +272,16 @@ class CertificateListView(RoleMixin, ListView):
         qs = Certificate.objects.select_related(
             'registration__participant', 'registration__event', 'issued_by')
         q = self.request.GET.get('q', '').strip()
-        event = self.request.GET.get('event')
+        event = parse_int(self.request.GET.get('event'))
         status = self.request.GET.get('status')
         if q:
             qs = qs.filter(
                 Q(certificate_number__icontains=q) |
                 Q(registration__participant__first_name__icontains=q) |
                 Q(registration__participant__last_name__icontains=q))
-        if event:
+        if event is not None:
             qs = qs.filter(registration__event_id=event)
-        if status:
+        if status in Certificate.ClaimStatus.values:
             qs = qs.filter(claim_status=status)
         return qs
 
@@ -273,7 +297,10 @@ class CertificateDetailView(RoleMixin, DetailView):
     model = Certificate
     template_name = 'certificates/certificate_detail.html'
     context_object_name = 'cert'
-
+    
+    def get_queryset(self):
+        return Certificate.objects.select_related(
+            'registration__participant', 'registration__event', 'issued_by')
 
 class CertificateUpdateView(AdminOnlyMixin, SuccessMessageMixin, UpdateView):
     model = Certificate
