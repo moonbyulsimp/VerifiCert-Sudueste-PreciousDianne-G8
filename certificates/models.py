@@ -1,6 +1,11 @@
 from django.utils import timezone
 from django.conf import settings
 from django.db import models
+from django.core.validators import RegexValidator
+
+name_validator = RegexValidator(
+    r"^[^\d_!@#$%^&*()+=\[\]{}:;\"\\|<>/?~`]+$",
+    "Names cannot contain digits or special symbols.")
 
 
 class Event(models.Model):
@@ -28,8 +33,8 @@ class Participant(models.Model):
         STUDENT = 'STUDENT', 'Student'
         GUEST = 'GUEST', 'Guest'
 
-    first_name = models.CharField(max_length=60)
-    last_name = models.CharField(max_length=60)
+    first_name = models.CharField(max_length=60, validators=[name_validator])
+    last_name = models.CharField(max_length=60, validators=[name_validator])
     email = models.EmailField(unique=True)
     participant_type = models.CharField(max_length=10, choices=Type.choices, default=Type.STUDENT)
     student_id = models.CharField(max_length=30, blank=True)
@@ -39,6 +44,12 @@ class Participant(models.Model):
 
     class Meta:
         ordering = ['last_name', 'first_name']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['student_id'], condition=~models.Q(student_id=''),
+                name='unique_student_id',
+                violation_error_message='This student ID is already registered.'),
+        ]
 
     @property
     def full_name(self):
@@ -80,6 +91,11 @@ class Certificate(models.Model):
 
     class Meta:
         ordering = ['-issued_at']
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(claim_status='UNCLAIMED') | models.Q(claimed_at__isnull=False),
+                name='claimed_requires_date'),
+        ]
 
     def save(self, *args, **kwargs):
         if self.claim_status == self.ClaimStatus.CLAIMED and not self.claimed_at:
