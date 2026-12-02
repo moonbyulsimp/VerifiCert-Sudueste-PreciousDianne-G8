@@ -140,6 +140,16 @@ Workflow: feature branch, Pull Request into `develop`, then a Pull Request from 
 
 Test accounts for each role are listed in the PD2 report inside the `docs/` folder.
 
+## Running the Tests
+
+Activate the virtual environment, then run:
+
+```bash
+python manage.py test
+```
+
+Django creates a temporary test database on the configured PostgreSQL/Supabase server an
+
 ## Author
 
 Sudueste, Precious Dianne, Section G8
