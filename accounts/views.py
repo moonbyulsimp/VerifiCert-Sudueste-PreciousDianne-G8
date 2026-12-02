@@ -5,6 +5,7 @@ from django.shortcuts import render, redirect
 from .forms import RegisterForm, ProfileForm
 from .models import CustomUser
 from .decorators import role_required
+from django.contrib.auth.views import LoginView, LogoutView
 
 def register_view(request):
     if request.user.is_authenticated:
@@ -13,7 +14,7 @@ def register_view(request):
     if request.method == 'POST':
         if form.is_valid():
             form.save()
-            messages.success(request, "Account created! You can now log in.")
+            messages.success(request, "Account created! You can log in now. An administrator assigns your role.")
             return redirect('login')
         messages.error(request, "Please fix the errors below.")
     return render(request, 'accounts/register.html', {'form': form})
@@ -22,9 +23,20 @@ class CustomLoginView(LoginView):
     template_name = 'accounts/login.html'
     redirect_authenticated_user = True
 
+    def form_valid(self, form):
+        user = form.get_user()
+        messages.success(self.request, f"Welcome, {user.get_full_name() or user.username}!")
+        return super().form_valid(form)
+
     def form_invalid(self, form):
         messages.error(self.request, "Invalid username or password.")
         return super().form_invalid(form)
+    
+class CustomLogoutView(LogoutView):
+    def post(self, request, *args, **kwargs):
+        response = super().post(request, *args, **kwargs)
+        messages.success(request, "You have been logged out.")
+        return response
 
 @login_required
 def dashboard_redirect(request):

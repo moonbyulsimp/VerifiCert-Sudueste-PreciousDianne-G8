@@ -33,7 +33,8 @@
           </form>
           {% endif %}
           {% if user.role == 'ADMIN' %}
-          <form method="post" action="{% url 'remove_registration' r.pk %}" class="inline">
+          <form method="post" action="{% url 'remove_registration' r.pk %}" class="inline"
+      onsubmit="return confirm('Remove this participant from the event?');">
             {% csrf_token %}<button class="btn small danger" type="submit">Remove</button>
           </form>
           {% endif %}
