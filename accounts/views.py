@@ -13,7 +13,7 @@ def register_view(request):
     if request.method == 'POST':
         if form.is_valid():
             form.save()
-            messages.success(request, "Account created! You can now log in.")
+            messages.success(request, "Account created! You can log in now. An administrator assigns your role.")
             return redirect('login')
         messages.error(request, "Please fix the errors below.")
     return render(request, 'accounts/register.html', {'form': form})

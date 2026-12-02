@@ -6,11 +6,10 @@ class RegisterForm(UserCreationForm):
     email = forms.EmailField(required=True)
     first_name = forms.CharField(required=True)
     last_name = forms.CharField(required=True)
-    role = forms.ChoiceField(choices=CustomUser.Role.choices)
 
     class Meta(UserCreationForm.Meta):
         model = CustomUser
-        fields = ['first_name', 'last_name', 'username', 'email', 'role',
+        fields = ['first_name', 'last_name', 'username', 'email',
                   'password1', 'password2']
 
     def clean_email(self):
@@ -18,6 +17,13 @@ class RegisterForm(UserCreationForm):
         if CustomUser.objects.filter(email=email).exists():
             raise forms.ValidationError("This email is already registered.")
         return email
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.role = CustomUser.Role.COORDINATOR 
+        if commit:
+            user.save()
+        return user
 
 class ProfileForm(forms.ModelForm):
     class Meta:
