@@ -1,12 +1,20 @@
 {% extends 'base.html' %}
+{% block title %}Confirm Delete · VerifiCert{% endblock %}
 {% block content %}
 <div class="card narrow" style="text-align:center;">
+  <div class="auth-badge" style="background:#fef2f2;color:#dc2626;border-color:#fecaca;" aria-hidden="true">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+    </svg>
+  </div>
   <h2>Confirm Delete</h2>
-  <p>Are you sure you want to delete <strong>{{ object }}</strong>? This cannot be undone.</p>
+  <p class="subtitle">Are you sure you want to delete <strong>{{ object }}</strong>? This cannot be undone.</p>
   <form method="post">
     {% csrf_token %}
-    <button type="submit" class="btn danger">Yes, delete</button>
-    <a href="{{ back_url }}" class="btn secondary">Cancel</a>
+    <div class="btn-group" style="justify-content:center;">
+      <button type="submit" class="btn danger">Yes, delete</button>
+      <a href="{{ back_url }}" class="btn secondary">Cancel</a>
+    </div>
   </form>
 </div>
 {% endblock %}

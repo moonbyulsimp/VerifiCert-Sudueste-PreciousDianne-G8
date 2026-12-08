@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Eligibility Lists · VerifiCert{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="toolbar">
+    <div>
+      <h2>Eligibility Lists</h2>
+      <p class="subtitle" style="margin-bottom:0;">Review attendees eligible for certification.</p>
+    </div>
+    <a href="{% url 'dashboard_redirect' %}" class="btn secondary">Back</a>
+  </div>
+
+  <form method="get" class="searchbar">
+    <input type="text" name="q" value="{{ request.GET.q }}" placeholder="Search participant or event">
+    <select name="event">
+      <option value="">All events</option>
+      {% for e in events %}
+        <option value="{{ e.pk }}" {% if request.GET.event == e.pk|stringformat:"s" %}selected{% endif %}>{{ e.name }}</option>
+      {% endfor %}
+    </select>
+    <select name="cert_status">
+      <option value="">All certificate statuses</option>
+      <option value="pending" {% if request.GET.cert_status == 'pending' %}selected{% endif %}>Eligible (Pending)</option>
+      <option value="issued" {% if request.GET.cert_status == 'issued' %}selected{% endif %}>Certificate Issued</option>
+    </select>
+    <button class="btn" type="submit">Filter</button>
+  </form>
+
+  <div class="table-wrap">
+  <table class="list">
+    <thead>
+      <tr>
+        <th>Participant</th>
+        <th>Type</th>
+        <th>Event</th>
+        <th>Date</th>
+        <th>Certificate Status</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in registrations %}
+      <tr>
+        <td><strong>{{ r.participant.full_name }}</strong></td>
+        <td><span class="badge blue">{{ r.participant.get_participant_type_display }}</span></td>
+        <td><a href="{% url 'event_detail' r.event.pk %}">{{ r.event.name }}</a></td>
+        <td>{{ r.event.event_date }}</td>
+        <td>
+          {% if r.certificate %}
+            <span class="badge green">Issued ({{ r.certificate.certificate_number }})</span>
+          {% else %}
+            <span class="badge blue">Eligible (Pending)</span>
+          {% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" class="empty-state">No eligible attendees found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

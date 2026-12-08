@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}Attendance · VerifiCert{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="toolbar">
+    <div>
+      <h2>Attendance</h2>
+      <p class="subtitle" style="margin-bottom:0;">Mark participant attendance for your events.</p>
+    </div>
+    <a href="{% url 'dashboard_redirect' %}" class="btn secondary">Back</a>
+  </div>
+
+  <form method="get" class="searchbar">
+    <input type="text" name="q" value="{{ request.GET.q }}" placeholder="Search participant or event">
+    <select name="event">
+      <option value="">All events</option>
+      {% for e in events %}
+        <option value="{{ e.pk }}" {% if request.GET.event == e.pk|stringformat:"s" %}selected{% endif %}>{{ e.name }}</option>
+      {% endfor %}
+    </select>
+    <select name="status">
+      <option value="">All statuses</option>
+      <option value="attended" {% if request.GET.status == 'attended' %}selected{% endif %}>Attended</option>
+      <option value="absent" {% if request.GET.status == 'absent' %}selected{% endif %}>Not yet</option>
+    </select>
+    <button class="btn" type="submit">Filter</button>
+  </form>
+
+  <div class="table-wrap">
+  <table class="list">
+    <thead>
+      <tr>
+        <th>Participant</th>
+        <th>Type</th>
+        <th>Event</th>
+        <th>Date</th>
+        <th>Attendance</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in registrations %}
+      <tr>
+        <td><strong>{{ r.participant.full_name }}</strong></td>
+        <td><span class="badge blue">{{ r.participant.get_participant_type_display }}</span></td>
+        <td><a href="{% url 'event_detail' r.event.pk %}">{{ r.event.name }}</a></td>
+        <td>{{ r.event.event_date }}</td>
+        <td>
+          {% if r.attended %}
+            <span class="badge green">Attended</span>
+          {% else %}
+            <span class="badge gray">Not yet</span>
+          {% endif %}
+        </td>
+        <td>
+          <form method="post" action="{% url 'toggle_attendance' r.pk %}" class="inline">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button class="btn small secondary" type="submit">{% if r.attended %}Mark absent{% else %}Mark attended{% endif %}</button>
+          </form>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6" class="empty-state">No registrations found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

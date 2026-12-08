@@ -10,6 +10,8 @@ urlpatterns = [
     path('events/<int:event_id>/register/', views.register_participant, name='register_participant'),
     path('registrations/<int:pk>/attendance/', views.toggle_attendance, name='toggle_attendance'),
     path('registrations/<int:pk>/remove/', views.remove_registration, name='remove_registration'),
+    path('attendance/', views.attendance_list, name='attendance_list'),
+    path('eligibility/', views.eligibility_list, name='eligibility_list'),
 
     path('participants/', views.ParticipantListView.as_view(), name='participant_list'),
     path('participants/add/', views.ParticipantCreateView.as_view(), name='participant_create'),

@@ -14,6 +14,7 @@ from accounts.models import CustomUser
 from .forms import EventForm, ParticipantForm, RegistrationForm, CertificateForm
 from .models import Event, Participant, Registration, Certificate
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 
 ADMIN = CustomUser.Role.ADMIN
 COORDINATOR = CustomUser.Role.COORDINATOR
@@ -210,14 +211,67 @@ def toggle_attendance(request, pk):
         raise PermissionDenied
     if reg.event.event_date > timezone.localdate():
         messages.error(request, 'Attendance cannot be recorded before the event date.')
-        return redirect('event_detail', pk=reg.event_id)
-    if getattr(reg, 'certificate', None):
+    elif getattr(reg, 'certificate', None):
         messages.error(request, 'Attendance is locked because a certificate was already issued.')
     else:
         reg.attended = not reg.attended
         reg.save(update_fields=['attended'])
         messages.success(request, f"Attendance updated for {reg.participant}.")
+    next_url = request.POST.get('next', '')
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
     return redirect('event_detail', pk=reg.event_id)
+
+
+def _filtered_registrations(request):
+    """Return registrations visible to the user, filtered by search query and event."""
+    qs = Registration.objects.select_related('event', 'participant', 'certificate').order_by(
+        '-event__event_date', 'participant__last_name', 'participant__first_name'
+    )
+    if request.user.role == COORDINATOR:
+        qs = qs.filter(event__coordinator=request.user)
+    q = request.GET.get('q', '').strip()
+    event_id = parse_int(request.GET.get('event'))
+    if q:
+        qs = qs.filter(
+            Q(participant__first_name__icontains=q)
+            | Q(participant__last_name__icontains=q)
+            | Q(participant__email__icontains=q)
+            | Q(event__name__icontains=q)
+        )
+    if event_id is not None:
+        qs = qs.filter(event_id=event_id)
+    return qs
+
+
+@role_required(ADMIN, COORDINATOR)
+def attendance_list(request):
+    """Dedicated page to view and toggle participant attendance across assigned events."""
+    registrations = _filtered_registrations(request)
+    status = request.GET.get('status')
+    if status == 'attended':
+        registrations = registrations.filter(attended=True)
+    elif status == 'absent':
+        registrations = registrations.filter(attended=False)
+    return render(request, 'certificates/attendance_list.html', {
+        'registrations': registrations,
+        'events': events_for(request.user),
+    })
+
+
+@role_required(ADMIN, COORDINATOR)
+def eligibility_list(request):
+    """Dedicated page listing attendees who are eligible for certification."""
+    registrations = _filtered_registrations(request).filter(attended=True)
+    cert_status = request.GET.get('cert_status')
+    if cert_status == 'pending':
+        registrations = registrations.filter(certificate__isnull=True)
+    elif cert_status == 'issued':
+        registrations = registrations.filter(certificate__isnull=False)
+    return render(request, 'certificates/eligibility_list.html', {
+        'registrations': registrations,
+        'events': events_for(request.user),
+    })
 
 
 # ---------- certificates (core feature) ----------

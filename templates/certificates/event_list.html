@@ -1,8 +1,12 @@
 {% extends 'base.html' %}
+{% block title %}Events · VerifiCert{% endblock %}
 {% block content %}
 <div class="card">
   <div class="toolbar">
-    <h2>Events</h2>
+    <div>
+      <h2>Events</h2>
+      <p class="subtitle" style="margin-bottom:0;">Browse events, venues, and assigned coordinators.</p>
+    </div>
     {% if user.role == 'ADMIN' %}<a href="{% url 'event_create' %}" class="btn">+ Add Event</a>{% endif %}
   </div>
   <form method="get" class="searchbar">
@@ -15,20 +19,22 @@
     <tbody>
     {% for e in events %}
       <tr>
-        <td>{{ e.name }}</td>
+        <td><strong>{{ e.name }}</strong></td>
         <td>{{ e.event_date }}</td>
         <td>{{ e.venue }}</td>
         <td>{{ e.coordinator|default:"Unassigned" }}</td>
         <td>
-          <a href="{% url 'event_detail' e.pk %}" class="btn small">Open</a>
-          {% if user.role == 'ADMIN' %}
-            <a href="{% url 'event_update' e.pk %}" class="btn small secondary">Edit</a>
-            <a href="{% url 'event_delete' e.pk %}" class="btn small danger">Delete</a>
-          {% endif %}
+          <div class="actions-cell">
+            <a href="{% url 'event_detail' e.pk %}" class="btn small">Open</a>
+            {% if user.role == 'ADMIN' %}
+              <a href="{% url 'event_update' e.pk %}" class="btn small secondary">Edit</a>
+              <a href="{% url 'event_delete' e.pk %}" class="btn small danger">Delete</a>
+            {% endif %}
+          </div>
         </td>
       </tr>
     {% empty %}
-      <tr><td colspan="5">No events found.</td></tr>
+      <tr><td colspan="5" class="empty-state">No events found.</td></tr>
     {% endfor %}
     </tbody>
   </table>
