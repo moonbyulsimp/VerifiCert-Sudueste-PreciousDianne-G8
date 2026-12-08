@@ -89,7 +89,7 @@ accounts/        Custom user model, registration, login, profile, dashboards
 certificates/    Events, participants, registrations, attendance, certificates
 templates/       Base layout and all HTML templates
 verificert/      Project settings and root URLs
-docs/            Reports (PD2, PD3) and the Final SDD
+docs/            Reports (PD2, PD3) and the Final SDD (VerifiCert-Sudueste-PreciousDianne-G8-SDD.pdf)
 ```
 
 ## Setup Instructions
