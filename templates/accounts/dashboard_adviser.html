@@ -1,12 +1,36 @@
 {% extends 'base.html' %}
+{% block title %}Adviser Dashboard · VerifiCert{% endblock %}
 {% block content %}
-<div class="card">
-  <h2>Adviser Dashboard</h2>
-  <p class="subtitle">Welcome, {{ user.get_full_name|default:user.username }}!</p>
+<div class="hero-banner">
+  <div>
+    <h2>Adviser Dashboard</h2>
+    <p class="subtitle">Welcome back, {{ user.get_full_name|default:user.username }}!</p>
+  </div>
+  <span class="hero-pill">Adviser Workspace</span>
+</div>
 
+<div class="card">
+  <h3 style="margin-top:0;">Overview</h3>
   <div class="grid">
-    <a href="#" class="tile">Pending Requests</a>
-    <a href="{% url 'certificate_list' %}" class="tile">Issuance &amp; Reprint Summaries</a>
+    <a href="#" class="tile">
+      <span class="tile-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+      </span>
+      <span class="tile-title">Pending Requests</span>
+      <span class="tile-desc">Review certificate requests awaiting approval.</span>
+    </a>
+
+    <a href="{% url 'certificate_list' %}" class="tile">
+      <span class="tile-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+        </svg>
+      </span>
+      <span class="tile-title">Issuance &amp; Reprint Summaries</span>
+      <span class="tile-desc">Inspect issued certificates and claim statuses.</span>
+    </a>
   </div>
 </div>
 {% endblock %}

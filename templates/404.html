@@ -1,8 +1,14 @@
 {% extends 'base.html' %}
+{% block title %}Page Not Found · VerifiCert{% endblock %}
 {% block content %}
 <div class="card narrow" style="text-align:center;">
+  <div class="auth-badge" aria-hidden="true">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+  </div>
   <h2>Page Not Found (404)</h2>
-  <p>The page or record you are looking for does not exist, or you do not have access to it.</p>
+  <p class="subtitle">The page or record you are looking for does not exist, or you do not have access to it.</p>
   <a href="{% url 'dashboard_redirect' %}" class="btn">Go to my dashboard</a>
 </div>
 {% endblock %}

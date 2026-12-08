@@ -1,8 +1,12 @@
 {% extends 'base.html' %}
+{% block title %}Participants · VerifiCert{% endblock %}
 {% block content %}
 <div class="card">
   <div class="toolbar">
-    <h2>Participants</h2>
+    <div>
+      <h2>Participants</h2>
+      <p class="subtitle" style="margin-bottom:0;">Manage registered students and guest participants.</p>
+    </div>
     <a href="{% url 'participant_create' %}" class="btn">+ Add Participant</a>
   </div>
   <form method="get" class="searchbar">
@@ -15,15 +19,19 @@
     <tbody>
     {% for p in participants %}
       <tr>
-        <td>{{ p.full_name }}</td><td>{{ p.email }}</td>
-        <td>{{ p.get_participant_type_display }}</td><td>{{ p.student_id|default:"-" }}</td>
+        <td><strong>{{ p.full_name }}</strong></td>
+        <td>{{ p.email }}</td>
+        <td><span class="badge blue">{{ p.get_participant_type_display }}</span></td>
+        <td>{{ p.student_id|default:"-" }}</td>
         <td>
-          <a href="{% url 'participant_update' p.pk %}" class="btn small secondary">Edit</a>
-          <a href="{% url 'participant_delete' p.pk %}" class="btn small danger">Delete</a>
+          <div class="actions-cell">
+            <a href="{% url 'participant_update' p.pk %}" class="btn small secondary">Edit</a>
+            <a href="{% url 'participant_delete' p.pk %}" class="btn small danger">Delete</a>
+          </div>
         </td>
       </tr>
     {% empty %}
-      <tr><td colspan="5">No participants yet.</td></tr>
+      <tr><td colspan="5" class="empty-state">No participants yet.</td></tr>
     {% endfor %}
     </tbody>
   </table>

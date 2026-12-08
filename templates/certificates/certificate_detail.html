@@ -1,8 +1,16 @@
 {% extends 'base.html' %}
+{% block title %}Certificate {{ cert.certificate_number }} · VerifiCert{% endblock %}
 {% block content %}
-<div class="card narrow">
-  <h2>Certificate {{ cert.certificate_number }}</h2>
-  <table class="details">
+<div class="card medium">
+  <div class="toolbar">
+    <div>
+      <h2>Certificate {{ cert.certificate_number }}</h2>
+      <p class="subtitle" style="margin-bottom:0;">Official issuance record &amp; claim status</p>
+    </div>
+    <span class="badge {% if cert.claim_status == 'CLAIMED' %}green{% else %}blue{% endif %}">{{ cert.get_claim_status_display }}</span>
+  </div>
+
+  <table class="details" style="margin-top:16px;">
     <tr><th>Participant</th><td>{{ cert.registration.participant.full_name }}</td></tr>
     <tr><th>Event</th><td>{{ cert.registration.event.name }}</td></tr>
     <tr><th>Issued by</th><td>{{ cert.issued_by.get_full_name|default:cert.issued_by.username }}</td></tr>
@@ -11,10 +19,13 @@
     <tr><th>Claimed at</th><td>{{ cert.claimed_at|default:"-" }}</td></tr>
     <tr><th>Remarks</th><td>{{ cert.remarks|default:"-" }}</td></tr>
   </table>
-  <a href="{% url 'certificate_list' %}" class="btn secondary">Back</a>
-  {% if user.role == 'ADMIN' %}
-    <a href="{% url 'certificate_update' cert.pk %}" class="btn">Update status</a>
-    <a href="{% url 'certificate_delete' cert.pk %}" class="btn danger">Void</a>
-  {% endif %}
+
+  <div class="btn-group">
+    <a href="{% url 'certificate_list' %}" class="btn secondary">Back</a>
+    {% if user.role == 'ADMIN' %}
+      <a href="{% url 'certificate_update' cert.pk %}" class="btn">Update status</a>
+      <a href="{% url 'certificate_delete' cert.pk %}" class="btn danger">Void</a>
+    {% endif %}
+  </div>
 </div>
 {% endblock %}

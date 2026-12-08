@@ -1,18 +1,65 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><title>Server Error</title>
-<style>
-  body { font-family: "Segoe UI", Arial, sans-serif; background:#f3f4f6; color:#1f2937; text-align:center; padding-top:80px; }
-  .box { background:#fff; display:inline-block; padding:32px 40px; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
-  h1 { color:#1e3a8a; } a { color:#1e3a8a; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Server Error · VerifiCert</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+      background: #f1f5f9;
+      background-image: radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.12), transparent 45%);
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .box {
+      background: #ffffff;
+      max-width: 440px;
+      width: 100%;
+      padding: 36px 32px;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 12px 28px -4px rgba(30, 58, 138, 0.14);
+      text-align: center;
+    }
+    .icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 16px;
+      border-radius: 12px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1d4ed8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    h1 { margin: 0 0 8px; color: #172554; font-size: 1.5rem; }
+    p { margin: 0 0 22px; color: #64748b; font-size: 0.95rem; }
+    a.btn {
+      display: inline-block;
+      background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+      color: #ffffff;
+      text-decoration: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    a.btn:hover { background: #1e40af; }
+  </style>
 </head>
 <body>
   <div class="box">
-    <h1>Something went wrong (500)</h1>
+    <div class="icon">500</div>
+    <h1>Something went wrong</h1>
     <p>An unexpected error occurred. Please try again later.</p>
-    <a href="/">Back to home</a>
+    <a href="/" class="btn">Back to home</a>
   </div>
 </body>
 </html>
