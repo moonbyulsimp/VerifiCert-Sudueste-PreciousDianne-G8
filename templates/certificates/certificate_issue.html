@@ -1,8 +1,15 @@
 {% extends 'base.html' %}
+{% block title %}Issue Certificates · VerifiCert{% endblock %}
 {% block content %}
 <div class="card">
-  <h2>Issue Certificates</h2>
-  <p class="subtitle">Only participants who attended the event are eligible.</p>
+  <div class="toolbar">
+    <div>
+      <h2>Issue Certificates</h2>
+      <p class="subtitle" style="margin-bottom:0;">Only participants who attended the event are eligible.</p>
+    </div>
+    <a href="{% url 'certificate_list' %}" class="btn secondary">View Issued</a>
+  </div>
+
   <form method="get" class="searchbar">
     <select name="event" required>
       <option value="">Select an event</option>
@@ -21,8 +28,8 @@
     <tbody>
     {% for r in eligible %}
       <tr>
-        <td>{{ r.participant.full_name }}</td>
-        <td>{{ r.participant.get_participant_type_display }}</td>
+        <td><strong>{{ r.participant.full_name }}</strong></td>
+        <td><span class="badge blue">{{ r.participant.get_participant_type_display }}</span></td>
         <td>
           <form method="post" action="{% url 'issue_certificate' r.pk %}" class="inline">
             {% csrf_token %}<button class="btn small" type="submit">Issue Certificate</button>
@@ -30,7 +37,7 @@
         </td>
       </tr>
     {% empty %}
-      <tr><td colspan="3">No eligible participants without a certificate.</td></tr>
+      <tr><td colspan="3" class="empty-state">No eligible participants without a certificate.</td></tr>
     {% endfor %}
     </tbody>
   </table>

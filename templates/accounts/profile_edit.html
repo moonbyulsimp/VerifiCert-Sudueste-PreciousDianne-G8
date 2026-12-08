@@ -1,12 +1,16 @@
 {% extends 'base.html' %}
+{% block title %}Edit Profile · VerifiCert{% endblock %}
 {% block content %}
 <div class="card narrow">
   <h2>Edit Profile</h2>
+  <p class="subtitle">Update your personal details and profile photo.</p>
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {{ form.as_p }}
-    <button type="submit" class="btn">Save</button>
-    <a href="{% url 'profile' %}" class="btn secondary">Cancel</a>
+    <div class="btn-group" style="margin-top:8px;">
+      <button type="submit" class="btn">Save Changes</button>
+      <a href="{% url 'profile' %}" class="btn secondary">Cancel</a>
+    </div>
   </form>
 </div>
 {% endblock %}

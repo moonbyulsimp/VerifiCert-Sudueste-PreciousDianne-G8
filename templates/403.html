@@ -1,8 +1,14 @@
 {% extends 'base.html' %}
+{% block title %}Access Denied · VerifiCert{% endblock %}
 {% block content %}
 <div class="card narrow" style="text-align:center;">
+  <div class="auth-badge" style="background:#fef2f2;color:#dc2626;border-color:#fecaca;" aria-hidden="true">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+    </svg>
+  </div>
   <h2>Access Denied (403)</h2>
-  <p>You don't have permission to open this page.</p>
+  <p class="subtitle">You don't have permission to open this page.</p>
   <a href="{% url 'dashboard_redirect' %}" class="btn">Go to my dashboard</a>
 </div>
 {% endblock %}
